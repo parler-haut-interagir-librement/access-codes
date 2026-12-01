@@ -23,12 +23,12 @@
     "require": {
         "php": ">=8.5",
         "ext-mbstring": "*",
-        "phil/url": "^0.1@dev",
+        "phil/url": "^0.1.2@dev",
         "psr/clock": "^1.0",
         "symfony/rate-limiter": "^8.2"
     },
     "require-dev": {
-        "doctrine/dbal": "^4.5",
+        "doctrine/dbal": "^4.6",
         "phpunit/phpunit": "^13.4",
         "psr/log": "^3.0",
         "symfony/clock": "^8.2",
