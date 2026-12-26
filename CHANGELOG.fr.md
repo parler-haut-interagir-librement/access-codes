@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=1daeeca7fa406476a986d3b8d7eeb2a7d1163ea42061f844c398781b9d9e80e5 -->
+<!-- phil-dev source-sha256=8be134c14dba85dc8653a657b999700298aa2a4f11cea5c966015f50076297c1 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,28 @@
 Tous les changements notables de `phil/access-codes` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.0-alpha - 2026-12-26
+
+### Ajouté
+
+- `Redemption::$redeemedByCaller`, vrai quand le code avait déjà été échangé par la même personne : un déblocage qui a
+  échoué peut reprendre. La documentation montre `redeem()` et le déblocage dans une seule transaction.
+
+### Modifié
+
+- Les dépendances de développement nomment `phil/bench`, qui exécute les bancs d'essai.
+
+### Corrigé
+
+- `CreatedBatch::writeCsv()` lève `CodesNotWritten` quand le fichier ne prend pas chaque ligne, sur un disque plein par
+  exemple, et garde les codes à écrire de nouveau. La méthode annonçait chaque code et les oubliait tous.
+
+### Sécurité
+
+- **Rupture.** `AccessCodes::create()` tire 100 000 codes au plus, au lieu d'un million : ils sont tous gardés en mémoire,
+  avec leurs empreintes. Le dernier argument d'`AccessCodes`, `maxBatchSize`, relève cette borne jusqu'à `Batch::MAX_SIZE`,
+  un million. Les lots déjà gardés se lisent, s'utilisent et se révoquent quelle que soit leur taille.
 
 ## 0.2.3-alpha - 2026-12-22
 

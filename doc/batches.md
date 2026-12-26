@@ -8,9 +8,12 @@ $created->batch->id;     // 32 hexadecimal digits, what the application unlocks 
 $created->batch->name;   // "Album cards, autumn fair"
 ```
 
-`create()` takes a name of 1 to 120 characters, trimmed, a size of 1 to 1,000,000, and an optional expiry after now.
+`create()` takes a name of 1 to 120 characters, trimmed, a size of 1 to 100,000, and an optional expiry after now.
 It draws distinct codes, hashes each under the active key, and hands the batch and the hashes to the store in one
 transaction. A batch of 100,000 codes takes about half a second; see [Testing](testing.md).
+
+The codes of a batch are all held in memory while it is created: `new AccessCodes(…, maxBatchSize: 1_000_000)` raises the
+bound, a million at most (`Batch::MAX_SIZE`), for a process with the memory for it.
 
 The `Batch` keeps its identifier, name, size, creation, expiry and revocation. What a code unlocks — a file, an album,
 a ticket — is the application's: it keeps the batch identifier beside the product.
@@ -39,9 +42,11 @@ $codes = $created->takeCodes();               // ["7KQ2-M9XD-H4TB-H", ...]
 $canonical = $created->takeCodes(false);      // ["7KQ2M9XDH4TBH", ...]
 ```
 
-The second call of either throws `CodesAlreadyTaken`, and `hasCodes()` says whether they are still there. Nothing
-else can give them: the store holds only their hashes. Write the CSV to a file before sending it anywhere, so that a
-failed upload does not lose the batch; a batch whose codes were lost is revoked and created again.
+The second call of either throws `CodesAlreadyTaken`, and `hasCodes()` says whether they are still there. Nothing else
+can give them: the store holds only their hashes. Write the CSV to a file before sending it anywhere, so that a failed
+upload does not lose the batch. A file that does not take every line — a full disk — throws `CodesNotWritten`, and the
+codes stay, to be written again to another file; delete the incomplete one. A batch whose codes were lost is revoked and
+created again.
 
 The object refuses to be serialized or cloned and shows `"500 codes, hidden"` to `var_dump()`, so that a cache, a
 session, a queue or a log does not keep the codes by accident.

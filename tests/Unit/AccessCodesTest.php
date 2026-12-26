@@ -59,6 +59,47 @@ final class AccessCodesTest extends TestCase
         self::assertSame(['2912424665'], $codes->create('Digits', 1)->takeCodes(display: false));
     }
 
+    public function testABatchOverTheLargestSizeIsRefusedBeforeAnyDraw(): void
+    {
+        $codes = new AccessCodes($this->store, new CodeHasher(self::KEY), $this->limiter(100), $this->clock, maxBatchSize: 3);
+        self::assertCount(3, $codes->create('Cards', 3)->takeCodes(display: false));
+        $this->store = new InMemoryCodeStore();
+        $engine = new Xoshiro256StarStar(15);
+        $untouched = $engine->__serialize();
+        $codes = new AccessCodes($this->store, new CodeHasher(self::KEY), $this->limiter(100), $this->clock, randomizer: new Randomizer($engine), maxBatchSize: 3);
+
+        try {
+            $codes->create('Cards', 4);
+            self::fail('The batch is one code too large.');
+        } catch (InvalidConfiguration $invalidConfiguration) {
+            self::assertSame('A batch is created with 3 codes at most.', $invalidConfiguration->getMessage());
+        }
+
+        self::assertSame($untouched, $engine->__serialize());
+        self::assertEquals(new InMemoryCodeStore(), $this->store);
+    }
+
+    public function testTheLargestSizeIsAHundredThousandByDefaultAndAMillionAtMost(): void
+    {
+        self::assertSame(100_000, AccessCodes::DEFAULT_MAX_BATCH_SIZE);
+        $create = fn (int $largest): AccessCodes => new AccessCodes($this->store, new CodeHasher(self::KEY), $this->limiter(100), $this->clock, maxBatchSize: $largest);
+        self::assertCount(1, $create(1)->create('Cards', 1)->takeCodes(display: false));
+        self::assertCount(1, $create(1_000_000)->create('Cards', 1)->takeCodes(display: false));
+
+        foreach ([0, 1_000_001] as $largest) {
+            try {
+                $create($largest);
+                self::fail('The largest size is out of bounds.');
+            } catch (InvalidConfiguration $invalidConfiguration) {
+                self::assertSame('The largest batch created holds 1 to 1000000 codes.', $invalidConfiguration->getMessage());
+            }
+        }
+
+        $this->expectException(InvalidConfiguration::class);
+        $this->expectExceptionMessageIsOrContains('A batch is created with 100000 codes at most.');
+        $this->codes()->create('Cards', 100_001);
+    }
+
     public function testABatchIsCreatedWithDistinctCodesStoredHashed(): void
     {
         $codes = $this->codes();
@@ -91,13 +132,21 @@ final class AccessCodesTest extends TestCase
         self::assertSame($created->batch->id, $redemption->batchId);
         self::assertSame('2026-11-13 10:01:00', $redemption->redeemedAt?->format('Y-m-d H:i:s'));
         self::assertNull($redemption->retryAfter);
+        self::assertFalse($redemption->redeemedByCaller);
+        self::assertFalse($codes->redeem('unknown', 'member-7', '203.0.113.9')->redeemedByCaller);
 
         $again = $codes->redeem($first, 'member-8', '203.0.113.9');
 
         self::assertSame(RedemptionOutcome::AlreadyRedeemed, $again->outcome);
         self::assertFalse($again->isRedeemed());
+        self::assertFalse($again->redeemedByCaller);
         self::assertSame($created->batch->id, $again->batchId);
         self::assertSame('2026-11-13 10:01:00', $again->redeemedAt?->format('Y-m-d H:i:s'));
+
+        $same = $codes->redeem($first, 'member-7', '203.0.113.9');
+
+        self::assertSame(RedemptionOutcome::AlreadyRedeemed, $same->outcome);
+        self::assertTrue($same->redeemedByCaller);
 
         $counts = $codes->counts($created->batch->id);
         self::assertSame([2, 1, 0, 1], [$counts->total, $counts->redeemed, $counts->revoked, $counts->unused()]);

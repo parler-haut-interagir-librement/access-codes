@@ -6,6 +6,28 @@ All notable changes to `phil/access-codes` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.3.0-alpha - 2026-12-26
+
+### Added
+
+- `Redemption::$redeemedByCaller`, true when the code was already redeemed by the same redeemer: an unlocking that failed
+  may run again. The documentation shows `redeem()` and the unlocking in one transaction.
+
+### Changed
+
+- The development requirements name `phil/bench`, which runs the benchmarks.
+
+### Fixed
+
+- `CreatedBatch::writeCsv()` throws `CodesNotWritten` when the file does not take every line, on a full disk for one, and
+  keeps the codes to write again. It announced every code and forgot them all.
+
+### Security
+
+- **Break.** `AccessCodes::create()` draws 100,000 codes at most, instead of a million: they are all held in memory, with
+  their hashes. The last argument of `AccessCodes`, `maxBatchSize`, raises it up to `Batch::MAX_SIZE`, a million. The
+  batches already kept are read, redeemed and revoked whatever their size.
+
 ## 0.2.3-alpha - 2026-12-22
 
 ### Changed
