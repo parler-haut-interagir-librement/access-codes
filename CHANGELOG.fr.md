@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=8be134c14dba85dc8653a657b999700298aa2a4f11cea5c966015f50076297c1 -->
+<!-- phil-dev source-sha256=ae74239ac5afe558efbff71ca7e33d95124a0ce0af0a768bb38fea89dd06774c -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,15 @@
 Tous les changements notables de `phil/access-codes` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.1-alpha - 2027-01-01
+
+### Corrigé
+
+- `AccessCodes::create()` garde la création et l'expiration à la seconde, comme le magasin DBAL. Pendant une fraction de
+  seconde, un magasin acceptait un code que l'autre refusait, et un lot créé et expiré dans la même seconde ne se
+  relisait plus : il est maintenant refusé.
+- Un lien d'échange porte son paramètre une seule fois, même si l'adresse de la page l'avait déjà.
 
 ## 0.3.0-alpha - 2026-12-26
 

@@ -6,6 +6,15 @@ All notable changes to `phil/access-codes` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.3.1-alpha - 2027-01-01
+
+### Fixed
+
+- `AccessCodes::create()` keeps the creation and the expiry to the second, as the DBAL store does. For a fraction of a
+  second, one store accepted a code that the other refused, and a batch created and expired within the same second could
+  not be read back: it is now refused.
+- A redemption link carries its parameter once, even when the address of the page already had it.
+
 ## 0.3.0-alpha - 2026-12-26
 
 ### Added
